@@ -1,0 +1,13 @@
+name: All Admin workflow run
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ddk-uat:
+    uses: ./.github/workflows/prodadmin-web.yml
+    secrets: inherit
+
+  miadonna-uat:
+    uses: ./.github/workflows/prodadmin-usa.yml
+    secrets: inherit

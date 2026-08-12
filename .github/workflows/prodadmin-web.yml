@@ -1,0 +1,104 @@
+name: TccProdAdmin
+
+on:
+  workflow_dispatch:
+  workflow_call: 
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [24.x]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up SSH for ProdAdmin
+        if: github.ref == 'refs/heads/main'
+        uses: webfactory/ssh-agent@v0.10.0
+        with:
+          ssh-private-key: ${{ secrets.TCC_PROD_SSH_KEY }}
+
+      - name: Cache Node.js modules
+        uses: actions/cache@v5
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Backup on EC2
+        run: |
+          ssh -o StrictHostKeyChecking=no ubuntu@${{ secrets.TCC_PRODADMIN_HOST }} "
+            #BACKUP_DIR=/home/ubuntu/backups 		
+            #APP_DIR=/home/ubuntu/tcctechadmin
+            mkdir -p /home/ubuntu/backups
+            [ -d /home/ubuntu/tcctechadmin/ ] && cp -r /home/ubuntu/tcctechadmin/ /home/ubuntu/backups/app_\$(date +%Y-%m-%d_%H-%M-%S)
+            ls -dt /home/ubuntu/backups/*/ 2>/dev/null | tail -n +2 | xargs rm -rf"
+
+      - name: Install dependencies
+        run: npm install --prefer-offline --no-audit --progress=false --legacy-peer-deps
+
+      - name: Write .env file from secret
+        run: echo "${{ secrets.TCC_PRODADMIN_ENV_FILE_PRODADMIN }}" > .env
+
+      - name: Build Node app
+        id: build_app
+        run: npm run build
+
+      - name: Add EC2 to known hosts
+        run: echo "${{github.ref == 'refs/heads/main' && secrets.TCC_PRODADMIN_KNOWN_HOSTS }}" >> ~/.ssh/known_hosts
+
+      - name: Create .env Production
+        if: github.ref == 'refs/heads/main'
+        env:
+          ENV_FILE: ${{ secrets.TCC_PRODADMIN_ENV_FILE_PRODADMIN }}
+        run: |
+          ssh ubuntu@${{ secrets.TCC_PRODADMIN_HOST }} "
+            echo '${ENV_FILE}' | sudo tee /home/ubuntu/tcctechadmin/.env > /dev/null"
+
+      - name: Deploy using rsync on Production
+        if: github.ref == 'refs/heads/main'
+        env:
+          EC2_HOST: ${{ secrets.TCC_PRODADMIN_HOST }}
+        run: |
+          rsync -chrlvzi --checksum --delete \
+            -e 'ssh -o StrictHostKeyChecking=yes -p 22' \
+            --exclude '.git' \
+            --exclude '.env' \
+            ./ ubuntu@${EC2_HOST}:/home/ubuntu/tcctechadmin/
+
+      - name: Deploy to Production
+        if: github.ref == 'refs/heads/main'
+        env:
+          EC2_HOST: ${{ secrets.TCC_PRODADMIN_HOST }}
+        run: |
+          ssh -t ubuntu@${EC2_HOST} << 'EOF'
+          export NVM_DIR="$HOME/.nvm"
+          source $NVM_DIR/nvm.sh
+          source $NVM_DIR/bash_completion
+          nvm use default
+          export PATH="$NVM_DIR/versions/node/v20.18.0/bin:$PATH"
+          cd /home/ubuntu/tcctechadmin/
+          pm2 restart "tcctechadmin"
+          EOF
+
+      - name: Auto Rollback on Failure
+        if: steps.build_app.outcome == 'failure'
+        run: |
+          ssh -o StrictHostKeyChecking=no ubuntu@${{ secrets.TCC_PRODADMIN_HOST }} "
+            #BACKUP_DIR=/home/ubuntu/backups
+            #APP_DIR=/home/ubuntu/tcctechadmin
+            LATEST=\$(ls -dt /home/ubuntu/backups/*/ 2>/dev/null | head -1)
+            [ -z \"\$LATEST\" ] && echo 'No backup found!' && exit 1
+            rm -rf /home/ubuntu/tcctechadmin/ && cp -r \$LATEST /home/ubuntu/tcctechadmin/
+            cd /home/ubuntu/tcctechadmin/ && pm2 restart "tcctechadmin"
+            echo 'Rollback done from: '\$LATEST"

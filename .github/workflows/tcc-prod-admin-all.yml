@@ -1,0 +1,141 @@
+name: Deploy All Production Admin
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: "Deploy: ${{ matrix.app.name }}"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false          # if one app fails, others still deploy
+      max-parallel: 1
+      matrix:
+        node-version: [20.x]
+        app:
+          # ── Configure your apps here ───────────────────────────────────────
+          # Each app can have its own HOST, SSH_KEY, KNOWN_HOSTS, ENV_FILE,
+          # and PM2 process name — all stored as separate GitHub Secrets.
+          # ──────────────────────────────────────────────────────────────────
+
+          - name:          TCC-PROD-ADMIN-IN          
+            ssh_key:       TCC_PROD_SSH_KEY        
+            known_hosts:   TCC_PRODADMIN_KNOWN_HOSTS   
+            host:          TCC_PRODADMIN_HOST           
+            env_file:      TCC_PRODADMIN_ENV_FILE_PRODADMIN
+            app_dir:       /home/ubuntu/tcctechadmin
+            backup_dir:    /home/ubuntu/backups
+            pm2_app:       tcctechadmin           
+
+          - name:          TCC-PROD-ADMIN-US
+            ssh_key:       TCC_PROD_SSH_KEY_US
+            known_hosts:   TCC_PRODADMIN_US_KNOWN_HOSTS
+            host:          TCC_PRODADMIN_US_HOST
+            env_file:      TCC_PRODADMIN_US_ENV_FILE
+            app_dir:       /home/ubuntu/prodadmin-us/tcctechadmin
+            backup_dir:    /home/ubuntu/prodadmin-us/backups
+            pm2_app:       prodadmin-us
+
+
+          # ──────────────────────────────────────────────────
+
+    steps:
+      # ── 1. Checkout ────────────────────────────────────────────────────────
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      # ── 2. SSH agent (mirrors webfactory/ssh-agent in your original) ───────
+      - name: Set up SSH
+        if: github.ref == 'refs/heads/main'
+        uses: webfactory/ssh-agent@v0.5.3
+        with:
+          ssh-private-key: ${{ secrets[matrix.app.ssh_key] }}
+
+      # ── 3. Node.js cache (keyed per app to avoid cross-app cache pollution) ─
+      - name: Cache Node.js modules
+        uses: actions/cache@v3
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-${{ matrix.app.name }}-node-${{ hashFiles('package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ matrix.app.name }}-node-
+
+      # ── 4. Node.js setup ────────────────────────────────────────────────────
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v3
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      # ── 5. Backup current app on EC2 (before touching anything) ────────────
+      - name: Backup on EC2 → ${{ matrix.app.name }}
+        run: |
+          ssh -o StrictHostKeyChecking=no ubuntu@${{ secrets[matrix.app.host] }} "
+            mkdir -p ${{ matrix.app.backup_dir }}
+            [ -d ${{ matrix.app.app_dir }}/ ] && \
+              cp -r ${{ matrix.app.app_dir }}/ ${{ matrix.app.backup_dir }}/app_\$(date +%Y-%m-%d_%H-%M-%S)
+            ls -dt ${{ matrix.app.backup_dir }}/*/ 2>/dev/null | tail -n +2 | xargs rm -rf"
+
+      # ── 6. Install dependencies ─────────────────────────────────────────────
+      - name: Install dependencies
+        run: npm install --prefer-offline --no-audit --progress=false --legacy-peer-deps
+
+      # ── 7. Write .env locally (for build) ───────────────────────────────────
+      - name: Write .env file
+        run: echo "${{ secrets[matrix.app.env_file] }}" > .env
+
+      # ── 8. Build ─────────────────────────────────────────────────────────────
+      - name: Build app → ${{ matrix.app.name }}
+        id: build_app
+        run: npm run build
+
+      # ── 9. Add EC2 to known_hosts ───────────────────────────────────────────
+      - name: Add EC2 to known hosts
+        run: echo "${{github.ref == 'refs/heads/main' && secrets[matrix.app.known_hosts] }}" >> ~/.ssh/known_hosts
+
+      # ── 10. Write .env on EC2 ───────────────────────────────────────────────
+      - name: Create .env on EC2 → ${{ matrix.app.name }}
+        if: github.ref == 'refs/heads/main'
+        env:
+          ENV_FILE: ${{ secrets[matrix.app.env_file] }}
+        run: |
+          ssh ubuntu@${{ secrets[matrix.app.host] }} "
+            echo '${ENV_FILE}' | sudo tee ${{ matrix.app.app_dir }}/.env > /dev/null"
+
+      # ── 11. Rsync (mirrors your exact flags: --checksum --delete) ───────────
+      - name: Rsync → ${{ matrix.app.name }}
+        if: github.ref == 'refs/heads/main'
+        env:
+          EC2_HOST: ${{ secrets[matrix.app.host] }}
+        run: |
+          rsync -chrlvzi --checksum --delete \
+            -e 'ssh -o StrictHostKeyChecking=yes -p 22' \
+            --exclude '.git' \
+            --exclude '.env' \
+            ./ ubuntu@${EC2_HOST}:${{ matrix.app.app_dir }}/
+
+      # ── 12. Restart with pm2 via NVM ─────────────────────────────────────────
+      - name: Deploy to Production → ${{ matrix.app.name }}
+        if: github.ref == 'refs/heads/main'
+        env:
+          EC2_HOST: ${{ secrets[matrix.app.host] }}
+        run: |
+          ssh -t ubuntu@${EC2_HOST} << EOF
+          export NVM_DIR="\$HOME/.nvm"
+          source \$NVM_DIR/nvm.sh
+          source \$NVM_DIR/bash_completion
+          nvm use default
+          export PATH="\$NVM_DIR/versions/node/v20.18.0/bin:\$PATH"
+          cd ${{ matrix.app.app_dir }}/
+          pm2 restart "${{ matrix.app.pm2_app }}"
+          EOF
+
+      # ── 13. Auto rollback if build failed ────────────────────────────────────
+      - name: Auto Rollback on Failure → ${{ matrix.app.name }}
+        if: steps.build_app.outcome == 'failure'
+        run: |
+          ssh -o StrictHostKeyChecking=no ubuntu@${{ secrets[matrix.app.host] }} "
+            LATEST=\$(ls -dt ${{ matrix.app.backup_dir }}/*/ 2>/dev/null | head -1)
+            [ -z \"\$LATEST\" ] && echo 'No backup found!' && exit 1
+            rm -rf ${{ matrix.app.app_dir }}/ && cp -r \$LATEST ${{ matrix.app.app_dir }}/
+            cd ${{ matrix.app.app_dir }}/ && pm2 restart ${{ matrix.app.pm2_app }}
+            echo 'Rollback done from: '\$LATEST"

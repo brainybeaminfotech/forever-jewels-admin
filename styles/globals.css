@@ -1,0 +1,370 @@
+html,
+body {
+  min-height: 100%;
+  /* background-color: #fff !important; */
+}
+
+/* p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+span,
+a,
+li,
+blockquote {
+  font-size: 14px !important;
+} */
+
+*{
+  font-family: "Montserrat",;
+}
+
+.montserrat-font {
+  font-family: "Montserrat", sans-serif;
+  font-optical-sizing: auto;
+  font-weight: 400;
+  font-size: 14;
+  font-style: normal;
+}
+
+.MuiInputBase-root {
+  font-size: 14px !important
+}
+.file-uploaded-dots::after {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  text-align: left;
+  animation: dots 1.5s steps(3, end) infinite;
+}
+
+@keyframes dots {
+  0% { content: ''; }
+  33% { content: '.'; }
+  66% { content: '..'; }
+  100% { content: '...'; }
+}
+.MuiCardHeader-title {
+  font-size: 18px !important;
+}
+
+#__next {
+  height: 100%;
+}
+
+/* Chrome, Safari, Edge, Opera */
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Firefox */
+input[type='number'] {
+  -moz-appearance: textfield;
+}
+
+code {
+  font-family: 'Public Sans', sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu',
+    'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue';
+  padding: 0.1rem 0.4rem;
+  font-size: 90%;
+  color: #d400ff;
+  border-radius: 0.1335rem;
+}
+code:not([class*='language-']):before,
+code:not([class*='language-']):after {
+  content: '`';
+}
+code[class*='language-'] {
+  padding: 0;
+}
+.wrap-table-row {
+  width: 250px !important;
+}
+
+.invoice-title{
+  font-size: 20px !important;
+}
+.image-error-border {
+  min-height: 200px !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  cursor: pointer !important;
+  position: relative !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 1rem !important;
+  border-radius: 6px !important;
+  border: 2px dashed #ea5455 !important;
+}
+
+.avtar-style {
+  margin-top: 20px !important;
+  height: 40px !important;
+  width: 35px !important;
+  border-radius: none !important;
+}
+
+.loader-style {
+  width: 18px;
+  height: 18px;
+  border: 3px solid #fff;
+  border-bottom-color: transparent;
+  border-radius: 50%;
+  display: inline-block;
+  box-sizing: border-box;
+  animation: rotation 1s linear infinite;
+}
+
+@keyframes rotation {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.image-error-border {
+  min-height: 200px !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  cursor: pointer !important;
+  position: relative !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 1rem !important;
+  border-radius: 6px !important;
+  border: 2px dashed #EA5455 !important;
+}
+
+/* .config-filter-content::-webkit-scrollbar {
+  width: 5px;
+} */
+/* Info Modal CSS */
+.rdw-embedded-modal {
+  left: -240px !important;
+}
+.rdw-image-modal {
+  left: -240px !important;
+}
+.rdw-emoji-modal {
+  left: -240px !important;
+}
+/* Table Container */
+.scrollbar-container {
+  position: static !important;
+  height: 100%;
+}
+.main-table {
+  height: '850px';
+  width: '100%';
+}
+.css-zyg32b {
+  max-width: 100% !important;
+}
+.css-z6zupw-MuiToolbar-root {
+  max-width: 100% !important;
+}
+.css-133fyc8 {
+  max-width: 100% !important;
+}
+
+.MuiDataGrid-virtualScrollerContent {
+  overflow-y: auto !important;
+  height: 100% !important;
+}
+.css-1grl8tv {
+  overflow-y: auto !important;
+}
+.config-filter-content ::-webkit-scrollbar {
+  width: 5px;
+  scroll-behavior: smooth;
+}
+/* .css-1rtad1 {
+  height: 13px !important;
+  bottom: -7px !important;
+} */
+
+/* .css-1j1k02n-MuiDataGrid-root .MuiDataGrid-cell:not(.MuiDataGrid-cellCheckbox) {
+  display: flex !important;
+  align-items: center !important;
+} */
+
+.config-filter-content ::-webkit-scrollbar-track {
+  background-color: #f0f0f0;
+  border-radius: 20px;
+}
+
+.config-filter-content ::-webkit-scrollbar-thumb {
+  background-color: gray;
+  border-radius: 20px;
+}
+.image-zoom {
+  transition: transform .2s;
+  width: 45px;
+  height: 45px;
+}
+.image-zoom:hover {
+  transform: scale(1.9); /* (150% zoom - Note: if the zoom is too large, it will go outside of the viewport) */
+}
+.image-zoom-list {
+  transition: transform .2s;
+  cursor: pointer;
+}
+.image-zoom-list:hover {
+  transform: scale(1.6); /* (150% zoom - Note: if the zoom is too large, it will go outside of the viewport) */
+}
+
+.image-hover :hover {
+  height: 45px;
+  width: 45px;
+}
+.css-1b9e9gy {
+  width: 5px !important;
+}
+.css-1rtad1 {
+  height: 5px !important;
+}
+.image-rounded {
+  width: 40px;
+  height: 40px;
+  background-color: #eeeeee;
+  border-radius: 50%; /* Make it circular */
+}
+.shimmer_image_main_div {
+  display: flex;
+  border: 1px solid #eeeeee;
+  padding: 10px;
+  border-radius: 12px;
+  margin-top: 15px;
+  max-width: 100% !important;
+}
+
+.shimmer_content_main_div {
+  max-width: 210px !important;
+  margin-right: 10px;
+  height: 15px;
+  width: 100%;
+  background: #e1e1e1;
+  margin-left: 10px;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+.image_main_div {
+  display: flex;
+  justify-content: space-between;
+  border: 1px solid #e1e1e1;
+  padding: 10px;
+  border-radius: 12px;
+  margin-top: 15px;
+  max-width: 100% !important;
+}
+.image_inner_div {
+  display: flex;
+}
+.content_main_div {
+  max-width: 210px !important;
+  margin-right: 10px;
+  margin-left: 10px;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+.image_div {
+  display: flex;
+  align-items: center;
+  margin-left: 10px;
+}
+.remove_image_div {
+  display: flex;
+  align-items: center;
+}
+
+.demo-wrapper {
+  border: 1px solid red !important;
+}
+
+.editor-validaton-wrapper {
+  border: 1px solid #e1e1e1 !important;
+}
+.css-8yphpr {
+  height: 0px !important;
+}
+
+.relative-container {
+  position: relative;
+  height: 350px;
+}
+
+.centered-switch {
+  position: absolute;
+  top: 110%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.progress-buttons {
+  top: 10%;
+  left: 50%;
+  position: absolute;
+  transform: translate(50%, -50%);
+  z-index: 100;
+  width: max-content;
+}
+.progressState {
+  width: 16px;
+  height: 16px;
+  margin-top: 30px;
+  border-radius: 50%;
+  background-color: #323232;
+  box-shadow: 32px 0 #414040, -32px 0 #1f1f1f;
+  position: relative;
+  animation: flash 1s ease-out infinite alternate;
+  z-index: 9999;
+}
+
+.css-iz6y64-MuiLinearProgress-bar1 {
+  background-color: green !important;
+}
+
+@media print {
+  @page {
+    size: auto;
+    margin: 0;
+  }
+  body {
+    margin: 0;
+  }
+}
+/* ::-webkit-scrollbar-thumb {
+  background: red;
+  border-radius: 10px;
+} */
+
+@keyframes zoomInImage {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.image-popup-animate {
+  transition: opacity 0.3s, transform 0.3s;
+}
+
+.cke_notification_warning{
+  display: none !important;
+}
+
+.MuiDrawer-root,
+.ant-drawer-content {
+  overflow: visible !important;
+}

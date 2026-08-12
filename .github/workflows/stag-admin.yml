@@ -1,0 +1,85 @@
+name: TccStaging
+
+
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [24.x]
+
+    steps:
+      - name: Checkout staging admin branch code
+        uses: actions/checkout@v5
+        with:
+          ref: 'refs/heads/staging'
+
+      - name: Set up SSH for StagingAdmin
+        if: github.ref == 'refs/heads/staging'
+        uses: webfactory/ssh-agent@v0.10.0
+        with:
+          ssh-private-key: ${{ secrets.TCC_STAG_SPRINT_SSH_KEY }}
+
+      - name: Cache Node.js modules
+        uses: actions/cache@v5
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Install dependencies
+        run: npm install --prefer-offline --no-audit --progress=false --legacy-peer-deps
+
+      - name: Write .env file from secret
+        run: echo "${{ secrets.TCC_STAG_ENV_FILE_STAG_ADMIN }}" > .env
+
+      - name: Build Node app
+        run: npm run build
+
+      - name: Add EC2 to known hosts
+        run: echo "${{github.ref == 'refs/heads/staging' && secrets.TCC_STAG_SPRINT_KNOWN_HOSTS }}" >> ~/.ssh/known_hosts
+
+      - name: Create .env StagingAdmin
+        if: github.ref == 'refs/heads/staging'
+        env:
+          ENV_FILE: ${{ secrets.TCC_STAG_ENV_FILE_STAG_ADMIN }}
+        run: |
+          ssh ubuntu@${{ secrets.TCC_STAG_SPRINT_HOST }} "
+            echo '${ENV_FILE}' | sudo tee /home/ubuntu/stagadmin/tcctechadmin/.env > /dev/null"
+
+      - name: Deploy using rsync on StagingAdmin
+        if: github.ref == 'refs/heads/staging'
+        env:
+          EC2_HOST: ${{ secrets.TCC_STAG_SPRINT_HOST }}
+        run: |
+          rsync -chrlvzi --checksum --delete \
+            -e 'ssh -o StrictHostKeyChecking=yes -p 22' \
+            --exclude '.git' \
+            --exclude '.env' \
+            ./ ubuntu@${EC2_HOST}:/home/ubuntu/stagadmin/tcctechadmin/
+
+      - name: Deploy to StagingAdmin
+        if: github.ref == 'refs/heads/staging'
+        env:
+          EC2_HOST: ${{ secrets.TCC_STAG_SPRINT_HOST }}
+        run: |
+          ssh -t ubuntu@${EC2_HOST} << 'EOF'
+          export NVM_DIR="$HOME/.nvm"
+          source $NVM_DIR/nvm.sh
+          source $NVM_DIR/bash_completion
+          nvm use default
+          export PATH="$NVM_DIR/versions/node/v20.18.0/bin:$PATH"
+          cd /home/ubuntu/stagadmin/tcctechadmin/
+          pm2 restart "stagadmin"
+          EOF
+          
+
