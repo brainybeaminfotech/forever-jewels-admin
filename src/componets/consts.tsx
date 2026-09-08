@@ -44,6 +44,39 @@ export const COLORS = {
   Certificate_link_hover: "#1976d2",
 };
 
+/**
+ * Forever Jewels brand system, mirrored from the storefront
+ * (https://forever-jewels-web.vercel.app). Navy + gold on a warm neutral
+ * ground, Playfair Display for display copy and Inter for UI.
+ */
+export const FOREVER = {
+  ink: "#0B0B0C",
+  navy: "#07243D",
+  navyHover: "#0A3151",
+
+  gold300: "#DBBF85",
+  gold400: "#D1B077",
+  gold500: "#C8A96A",
+  gold600: "#AD8C50",
+
+  warm50: "#FAF9F7",
+  warm100: "#F3F1ED",
+  warm200: "#E6E2DA",
+  warm300: "#D3CCC0",
+  warm400: "#94886F",
+  warm600: "#766C57",
+  warm700: "#5C5445",
+
+  white: "#FFFFFF",
+  error: "#B3261E",
+
+  fontDisplay: `'Playfair Display', Georgia, 'Times New Roman', serif`,
+  fontBody: `'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif`,
+
+  // The storefront card shadow ("shadow-luxury-lg").
+  shadowLuxury: "0 24px 80px -24px rgba(7, 36, 61, 0.28), 0 2px 8px rgba(11, 11, 12, 0.04)",
+};
+
 export const DASHBOARDCOLORS = {
   electricity: "#7D90B3",
   water: "#2389DA",
